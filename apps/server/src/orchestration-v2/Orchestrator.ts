@@ -1,3 +1,5 @@
+import * as NodeUtil from "node:util";
+import { readGrant, recoveryCommand, relayPrefix } from "./relay/Recovery.ts";
 import { graphemeSegmenter } from "@t3tools/shared/graphemes";
 
 import type {
@@ -8642,6 +8644,45 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         payload: projection.thread,
       });
       return;
+    }
+    if (command.commandId.startsWith(relayPrefix)) {
+      projection = yield* getProjectionWithPendingEvents(command.threadId, events);
+      const held = new OrchestratorDispatchError({
+        commandId: command.commandId,
+        commandType: command.type,
+        cause: "The Relay approval, provider or workspace changed. Review the handoff again.",
+      });
+      if (
+        !command.modelSelection ||
+        (yield* Ref.get(events)).some((e) => e.threadId === command.threadId)
+      )
+        return yield* held;
+      // Normal command projections omit settled tool records and historical transfers.
+      const full = yield* projectionStore
+        .getThreadProjection(command.threadId)
+        .pipe(Effect.mapError(() => held));
+      const target = yield* providerAdapters
+        .get(command.modelSelection.instanceId)
+        .pipe(Effect.mapError(() => held));
+      if (target.driver !== (full.thread.providerInstanceId === "codex" ? "claudeAgent" : "codex"))
+        return yield* held;
+      const plan = yield* providerSwitchService
+        .plan({ projection, targetModelSelection: command.modelSelection })
+        .pipe(Effect.mapError(() => held));
+      if (!plan.instanceChanged || plan.transition.type !== "create_with_handoff")
+        return yield* held;
+      for (const session of projection.providerSessions) {
+        if (
+          session.status !== "stopped" &&
+          (!plan.releaseProviderSessionIds.includes(session.id) ||
+            (yield* sessionHasBackgroundWork(session, projection.providerThreads)))
+        )
+          return yield* held;
+      }
+      const grant = yield* readGrant;
+      const approved =
+        grant && recoveryCommand(full, grant, DateTime.toEpochMillis(yield* DateTime.now));
+      if (!approved || !NodeUtil.isDeepStrictEqual(approved, command)) return yield* held;
     }
     const destination = command.modelSelection ?? projection.thread.modelSelection;
     const queuedDestination =

@@ -847,12 +847,18 @@ export function HandoffRow(props: {
   const entries = settings ? applyProviderInstanceSettings(derived, settings, null) : derived;
   return (
     <TimelineSystemDivider
-      label={props.pending ? gt`Context handoff pending` : gt`Context handoff`}
+      label={
+        props.failed
+          ? gt`Context handoff failed`
+          : props.pending
+            ? gt`Context handoff pending`
+            : gt`Context handoff`
+      }
       icon={ArrowRightLeftIcon}
       centerDetail
       tone={props.failed ? "danger" : "neutral"}
       detail={
-        <span className="inline-flex min-w-0 flex-wrap items-center gap-x-1.5">
+        <span className="inline-flex min-w-0 max-w-full flex-wrap items-center gap-x-1.5 gap-y-1">
           {fromEndpoints.map((endpoint, index) => (
             <span
               key={`${endpoint.instanceId}:${endpoint.model ?? ""}`}

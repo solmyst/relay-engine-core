@@ -58,6 +58,9 @@
       // Vite+ pack entries and the launcher used by installed background services.
       "entry": [
         "src/bin.ts!",
+        // Standalone Relay host controls and the node:test entry point.
+        "src/orchestration-v2/relay/manage.mjs",
+        "src/orchestration-v2/relay/relay.node-smoke.mjs",
         "src/claude-history-worker.ts!",
         // The server reads these scripts as text and embeds them in the CLI bundle.
         "src/**/*.raw.{js,mjs,cjs}!",

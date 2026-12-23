@@ -12802,5 +12802,10 @@
   "c92bbabf1eecd3d7": "Demandes d’accès à T3 Connect",
   "af82430ae1f4707a": "Afficher une notification lorsqu’une machine demande à rejoindre T3 Connect. Fermer la notification ou refuser la demande suspend les notifications pendant 24 heures.",
   "01a419e11bbdf6df": "Ajouter une machine",
-  "db97f5806fa2df30": "Nom déclaré"
+  "db97f5806fa2df30": "Nom déclaré",
+  "68a1d64d010e4714": "Vérification du fournisseur indisponible. Réessayez.",
+  "354d4b8bb91b833c": "Impossible de confirmer le changement. Réessayez.",
+  "3a523ffe3be4fc43": "Le fil ou le fournisseur a changé. Vérifiez à nouveau le changement.",
+  "29bb51c0edcdcbf8": "Échec du transfert de contexte",
+  "f087eb9cb2a0fbd9": ["Utiliser ", ["target"], " avec ", ["model"], " à la place de ", ["source"], " pour votre prochain message ? Le résumé du fil peut inclure du code, des messages et des résultats d’outils. Les limites et frais du compte de destination s’appliquent. Annulez pour conserver le fournisseur actuel."]
 }

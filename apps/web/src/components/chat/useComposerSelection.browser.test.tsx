@@ -17,7 +17,13 @@ import { expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
 const mocks = vi.hoisted(() => ({
+  confirm: vi.fn<(text: string) => Promise<boolean>>(),
   setModelSelection: null as ((value: unknown) => Promise<AtomCommandResult<void, unknown>>) | null,
+}));
+
+vi.mock("../../localApi", async (original) => ({
+  ...(await original<typeof import("../../localApi")>()),
+  readLocalApi: () => ({ dialogs: { confirm: mocks.confirm } }),
 }));
 
 vi.mock(import("../../state/use-orchestration-command"), async (importOriginal) => ({
@@ -78,6 +84,7 @@ function cursorThread(id: string) {
 function Picker(props: {
   thread: EnvironmentThreadShell;
   runtime: Parameters<typeof useComposerSelection>[0]["activeRuntime"];
+  destination?: ProviderInstanceId;
   model?: string;
   settings?: UnifiedSettings;
   providers?: ReadonlyArray<ServerProvider>;
@@ -107,7 +114,7 @@ function Picker(props: {
       type="button"
       onClick={() =>
         onProviderModelSelectStable(
-          props.thread.modelSelection.instanceId,
+          props.destination ?? props.thread.modelSelection.instanceId,
           props.model ?? stored.model,
         )
       }
@@ -207,3 +214,35 @@ it("keeps a started thread's hidden model when its checked row is picked again",
     expect(call).not.toMatchObject({ input: { modelSelection: { model: "gpt-6-astra" } } });
   }
 });
+
+it.each([true, false])(
+  "reviews a provider change before saving (approved %s)",
+  async (approved) => {
+    const { setModelSelection } = setup();
+    setModelSelection.mockResolvedValue(AsyncResult.success(undefined));
+    const thread = { ...cursorThread("review-" + approved), itemCount: 1 };
+    const destination = ProviderInstanceId.make("other-account");
+    const entries = [...providers, { ...providers[0]!, instanceId: destination }];
+    appAtomRegistry.set(shellAtom(thread.id), thread);
+    mocks.confirm.mockResolvedValueOnce(approved);
+    await using _screen = await render(
+      <AppAtomRegistryProvider>
+        <Picker
+          thread={thread}
+          runtime={null}
+          providers={entries}
+          destination={destination}
+          model="auto-smart"
+        />
+      </AppAtomRegistryProvider>,
+    );
+    await page.getByRole("button", { name: "Pick the model" }).click();
+    expect(mocks.confirm).toHaveBeenLastCalledWith(expect.stringContaining("other-account"));
+    const draft = useComposerDraftStore
+      .getState()
+      .getComposerDraft(scopeThreadRef(environmentId, thread.id));
+    expect(draft?.activeProvider === destination).toBe(approved);
+    // Switching instances is deferred until the next send.
+    expect(setModelSelection).not.toHaveBeenCalled();
+  },
+);

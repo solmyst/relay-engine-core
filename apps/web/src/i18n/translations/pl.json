@@ -13514,5 +13514,10 @@
   "c92bbabf1eecd3d7": "Prośby o dołączenie do T3 Connect",
   "af82430ae1f4707a": "Wyświetl powiadomienie, gdy maszyna poprosi o dołączenie. Zamknięcie powiadomienia lub odrzucenie prośby wycisza nowe powiadomienia na 24 godziny.",
   "01a419e11bbdf6df": "Dodaj maszynę",
-  "db97f5806fa2df30": "Zgłoszona nazwa"
+  "db97f5806fa2df30": "Zgłoszona nazwa",
+  "68a1d64d010e4714": "Nie można sprawdzić dostawcy. Spróbuj ponownie.",
+  "354d4b8bb91b833c": "Nie udało się potwierdzić zmiany. Spróbuj ponownie.",
+  "3a523ffe3be4fc43": "Wątek lub dostawca uległ zmianie. Sprawdź zmianę ponownie.",
+  "29bb51c0edcdcbf8": "Nie udało się przekazać kontekstu",
+  "f087eb9cb2a0fbd9": ["Czy w następnej wiadomości użyć ", ["target"], " z modelem ", ["model"], " zamiast ", ["source"], "? Podsumowanie wątku może zawierać kod, wiadomości i wyniki narzędzi. Obowiązują limity i opłaty konta docelowego. Anuluj, aby zachować obecnego dostawcę."]
 }

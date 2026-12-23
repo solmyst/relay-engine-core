@@ -1,3 +1,4 @@
+import "~/index.css";
 import {
   ProviderDriverKind,
   ProviderInstanceId,
@@ -16,7 +17,14 @@ import { ProviderModelPicker } from "./ProviderModelPicker";
 
 const instanceId = ProviderInstanceId.make("codex");
 
-function Picker({ keybindings = [] }: { keybindings?: ResolvedKeybindingsConfig }) {
+const otherId = ProviderInstanceId.make("claudeAgent");
+function Picker({
+  keybindings = [],
+  docked = false,
+}: {
+  keybindings?: ResolvedKeybindingsConfig;
+  docked?: boolean;
+}) {
   const [model, setModel] = useState("original");
   return (
     <>
@@ -26,24 +34,26 @@ function Picker({ keybindings = [] }: { keybindings?: ResolvedKeybindingsConfig 
         activeInstanceId={instanceId}
         model={model}
         lockedProvider={null}
-        instanceEntries={deriveProviderInstanceEntries([
-          {
-            instanceId,
-            driver: ProviderDriverKind.make("codex"),
+        instanceEntries={deriveProviderInstanceEntries(
+          (docked ? [otherId, instanceId] : [instanceId]).map((id) => ({
+            instanceId: id,
+            driver: ProviderDriverKind.make(id),
             enabled: true,
             installed: true,
             version: null,
-            status: "ready",
-            auth: { status: "authenticated" },
+            status: "ready" as const,
+            auth: { status: "authenticated" as const },
             checkedAt: "2026-01-01T00:00:00.000Z",
             models: [],
             slashCommands: [],
             skills: [],
-          },
-        ])}
+          })),
+        )}
+        effortColumn={docked ? <div>Effort</div> : undefined}
         keybindings={keybindings}
         modelOptionsByInstance={
           new Map([
+            [otherId, [{ slug: "backup", name: "Backup model" }]],
             [
               instanceId,
               [
@@ -142,3 +152,25 @@ it("locks background scroll on the owning pop-out window instead of the main win
   expect(wheel(popout.document.body)).toBe(false);
   expect(popout.document.body.style.overflow).toBe("");
 });
+
+it.each(["pointer", "keyboard"])(
+  "closes the docked model picker for a cross-provider confirmation with %s",
+  async (input) => {
+    await using screen = await render(
+      <div className="fixed bottom-3 left-3">
+        <Picker docked />
+      </div>,
+    );
+    await page.getByRole("button", { name: "Choose model" }).click();
+    const search = page.getByPlaceholder("Search models...");
+    await search.fill("Backup");
+    const option = page.getByRole("option", { name: /Backup model/ });
+    await expect.element(option).toBeVisible();
+    if (input === "pointer") await option.click();
+    else await userEvent.keyboard("{Enter}");
+    await expect
+      .element(screen.getByRole("status", { name: "Selected model" }))
+      .toHaveTextContent("backup");
+    await expect.element(search).not.toBeInTheDocument();
+  },
+);

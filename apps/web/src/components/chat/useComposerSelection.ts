@@ -1,7 +1,9 @@
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import type { UnifiedSettings } from "@t3tools/contracts";
 import { createModelSelection, normalizeSelectionOptions } from "@t3tools/shared/model";
-import { useMessages } from "gt-react";
+import { useRef, useLayoutEffect } from "react";
+import { readLocalApi } from "../../localApi";
+import { msg, useMessages } from "gt-react";
 import type { Dispatch } from "react";
 import type { ComposerThreadTarget, DraftSessionState } from "../../composerDraftStore";
 import { useStableCallback } from "../../hooks/useStableCallback";
@@ -132,11 +134,34 @@ export function useComposerSelection(input: ComposerSelectionInput) {
     messages,
   );
 
+  // Any newer pick or change in the thread invalidates an open review.
+  const reviewGeneration = useRef(0);
+  const reviewIsCurrent = useStableCallback(
+    (
+      thread: typeof activeThread,
+      providers: typeof providerStatuses,
+      runtime: typeof runtimeProviderInstanceId,
+      env: typeof environmentId,
+    ) =>
+      activeThread === thread &&
+      providerStatuses === providers &&
+      runtimeProviderInstanceId === runtime &&
+      environmentId === env,
+  );
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- cancel pending native confirmations on unmount before a new composer can take focus
+  useLayoutEffect(
+    () => () => {
+      reviewGeneration.current++;
+    },
+    [],
+  );
+
   const onProviderModelSelect = (
     instanceId: ProviderInstanceId,
     model: string,
     options?: { focusComposer?: boolean },
   ) => {
+    const generation = ++reviewGeneration.current;
     if (!activeThread) return;
     cancelHeldComposerSend(composerTargetKey(composerDraftTarget));
     const entry = providerStatuses.find((snapshot) => snapshot.instanceId === instanceId);
@@ -242,13 +267,62 @@ export function useComposerSelection(input: ComposerSelectionInput) {
       if (options?.focusComposer !== false) scheduleComposerFocus();
       return;
     }
-    setComposerDraftModelSelection(composerDraftTarget, nextModelSelection, {
-      explicit: true,
-      replaceOptions: true,
-    });
-    setStickyComposerModelSelection(nextModelSelection);
-    if (!isLocalDraftThread) applyThreadModelPick(composerDraftTarget);
-    if (options?.focusComposer !== false) scheduleComposerFocus();
+    const applyPick = () => {
+      setComposerDraftModelSelection(composerDraftTarget, nextModelSelection, {
+        explicit: true,
+        replaceOptions: true,
+      });
+      setStickyComposerModelSelection(nextModelSelection);
+      if (!isLocalDraftThread) applyThreadModelPick(composerDraftTarget);
+      if (options?.focusComposer !== false) scheduleComposerFocus();
+    };
+    const source = runtimeProviderInstanceId ?? activeThread.modelSelection.instanceId;
+    if (isLocalDraftThread || !threadHasStarted(activeThread) || source === instanceId) {
+      applyPick();
+      return;
+    }
+    const api = readLocalApi();
+    if (!api || !entry) {
+      toastManager.add({
+        type: "warning",
+        title: messages(msg("Provider review unavailable. Try again.")),
+      });
+      return;
+    }
+    const target = entry.displayName ? `${entry.displayName} (${instanceId})` : instanceId;
+    void api.dialogs
+      .confirm(
+        messages(
+          msg`Use ${{ target }} with ${{ model: resolvedModel }} for your next message instead of ${{ source }}? A summary of this thread may include code, messages and tool output. The destination account’s usage limits and charges apply. Cancel to keep the current provider.`,
+        ),
+      )
+      .then(
+        (approved) => {
+          if (!approved) return;
+          if (
+            generation !== reviewGeneration.current ||
+            !reviewIsCurrent(
+              activeThread,
+              providerStatuses,
+              runtimeProviderInstanceId,
+              environmentId,
+            )
+          ) {
+            toastManager.add({
+              type: "warning",
+              title: messages(msg("The thread or provider changed. Review the switch again.")),
+            });
+            return;
+          }
+          applyPick();
+        },
+        () => {
+          toastManager.add({
+            type: "warning",
+            title: messages(msg("Could not confirm the switch. Try again.")),
+          });
+        },
+      );
   };
   const onProviderModelSelectStable = useStableCallback(onProviderModelSelect);
   const onEnvModeChange = (mode: DraftThreadEnvMode) => {

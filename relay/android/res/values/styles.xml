@@ -1,0 +1,10 @@
+<resources>
+ <color name="ink">#09131C</color>
+ <style name="RelayTheme" parent="android:style/Theme.Material.NoActionBar">
+  <item name="android:windowBackground">@color/ink</item>
+  <item name="android:statusBarColor">@color/ink</item>
+  <item name="android:navigationBarColor">@color/ink</item>
+  <item name="android:colorAccent">#66E4CE</item>
+  <item name="android:fontFamily">sans</item>
+ </style>
+</resources>

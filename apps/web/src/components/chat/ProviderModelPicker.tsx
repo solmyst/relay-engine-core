@@ -240,11 +240,12 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
 
   const handleInstanceModelChange = (instanceId: ProviderInstanceId, model: string) => {
     if (props.disabled) return;
+    // A provider change may open a consent dialog. Close the picker first so
+    // its effort column cannot cover the dialog or take keyboard focus.
+    const closePicker = !docked || instanceId !== activeInstanceId;
+    if (closePicker) setIsMenuOpen(false);
     props.onInstanceModelChange(instanceId, model);
-    if (!docked) {
-      setIsMenuOpen(false);
-      return;
-    }
+    if (closePicker) return;
     // The column renders the new model's levels on commit.
     window.requestAnimationFrame(() => focusEffort("levels"));
   };

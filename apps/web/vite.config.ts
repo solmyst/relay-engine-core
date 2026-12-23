@@ -378,6 +378,48 @@ function bundledDevStableNamesPlugin(): Plugin {
   };
 }
 
+// Apply the private build's display names after translation keys have been
+// extracted. Leave protocol names, storage keys and user content untouched.
+function relayBrandingPlugin(): Plugin {
+  return {
+    name: "relay:display-names",
+    enforce: "post",
+    transform(code, id) {
+      if (!code.includes("T3")) return null;
+      if (id.includes("/i18n/translations/") && id.endsWith(".json")) {
+        return {
+          code: code.replaceAll("T3 team", "upstream team").replace(/\bT3(?: Code)?\b/g, "Relay"),
+          map: null,
+        };
+      }
+      if (!id.includes("/packages/") && !id.includes("/apps/web/src/")) return null;
+      return relayDisplayNames(code);
+    },
+    renderChunk: relayDisplayNames,
+    // Some tool descriptions are assembled from fragments during minification.
+    generateBundle(_, bundle) {
+      for (const entry of Object.values(bundle)) {
+        if (entry.type !== "chunk") continue;
+        const result = relayDisplayNames(entry.code);
+        if (result) entry.code = result.code;
+      }
+    },
+  };
+}
+
+function relayDisplayNames(code: string) {
+  const branded = code
+    .replaceAll("T3 team", "upstream team")
+    .replaceAll("T3 Chat", "External Chat")
+    .replaceAll("T3 Connect", "Relay Connect")
+    .replaceAll("T3 Code", "Relay")
+    .replace(
+      /\bT3 (?=(?:feedback|tools?|threads?|environments?|[Ss]erver|project|stops|home|process|operations|system|requests|could|desktop)\b)/g,
+      "Relay ",
+    );
+  return branded === code ? null : { code: branded, map: null };
+}
+
 // Stamps index.html's title with the name branding.ts resolves once the app
 // loads, so a tab opens on the right channel instead of flashing another's.
 // Desktop swaps in its injected branding from an inline script in index.html.
@@ -394,7 +436,7 @@ function bootstrapTitlePlugin(): Plugin {
         hostedAppChannel: configuredHostedAppChannel,
         development,
       });
-      const title = formatAppDisplayName({ baseName: "T3 Code", stageLabel });
+      const title = formatAppDisplayName({ baseName: "Relay", stageLabel });
       return html.replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`);
     },
   };
@@ -422,6 +464,7 @@ export default defineConfig(({ command, mode }) => {
     assetsInclude: ["**/*.wasm"],
     plugins: [
       bootstrapTitlePlugin(),
+      relayBrandingPlugin(),
       devCompressionPlugin(),
       desktopFrontendPlugin(),
       chunkCycleGuardPlugin(),
@@ -559,7 +602,7 @@ export default defineConfig(({ command, mode }) => {
         },
       },
     },
-    worker: { format: "es", plugins: () => [wholeCjkFontsOnlyPlugin()] },
+    worker: { format: "es", plugins: () => [wholeCjkFontsOnlyPlugin(), relayBrandingPlugin()] },
     test: {
       projects: [
         ...(namesUnitTest === false ? [] : [defineProject(unitTestProject)]),

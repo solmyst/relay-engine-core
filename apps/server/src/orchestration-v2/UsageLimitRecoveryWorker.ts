@@ -11,6 +11,7 @@ import * as ProjectionStore from "./ProjectionStore.ts";
 import * as Orchestrator from "./Orchestrator.ts";
 import * as ThreadManagement from "./ThreadManagementService.ts";
 import { routineSpan } from "@t3tools/shared/observability";
+import { readGrant, recoveryCommand } from "./relay/Recovery.ts";
 import { limitRecoveryCommand } from "./usageLimitRecovery.ts";
 
 // Events that can make a thread a candidate or change its command; streaming items cannot.
@@ -21,6 +22,26 @@ const affectsLimitRecovery = (event: OrchestrationV2DomainEvent) =>
   event.type === "runtime-request.updated" ||
   event.type.startsWith("provider-session.") ||
   (event.type === "turn-item.updated" && event.payload.type === "error");
+
+export const sweepRelay = Effect.fn("Relay.sweep")(function* (
+  projections: ProjectionStore.ProjectionStoreV2Shape,
+  orchestrator: Orchestrator.OrchestratorV2Shape,
+  nowMs: number,
+) {
+  const grant = yield* readGrant;
+  if (!grant || grant.expiresAt <= nowMs) return;
+  yield* Effect.gen(function* () {
+    const run = yield* projections.getRun(grant.threadId, grant.runId);
+    if (run?.status !== "failed") return;
+    const projection = yield* projections.getThreadProjection(grant.threadId);
+    const transfer = recoveryCommand(projection, grant, nowMs);
+    if (transfer) yield* orchestrator.dispatch(transfer);
+  }).pipe(
+    Effect.catchCause(() =>
+      Effect.logWarning("Relay held the transfer for review", { threadId: grant.threadId }),
+    ),
+  );
+});
 
 const makeSweep = Effect.gen(function* () {
   const projections = yield* ProjectionStore.ProjectionStoreV2;
@@ -37,6 +58,9 @@ const makeSweep = Effect.gen(function* () {
   return Effect.fn("UsageLimitRecoveryWorker.sweep", { attributes: routineSpan })(function* () {
     const now = yield* DateTime.now;
     const nowMs = DateTime.toEpochMillis(now);
+    // Check even when the reset timer is parked. A new process sees the same
+    // durable failure and uses the same command identity after a crash.
+    yield* sweepRelay(projections, orchestrator, nowMs);
     if (yield* due.isIdle(nowMs)) return;
     const readVersion = yield* due.version;
     const preferences = yield* settings.getSettings;

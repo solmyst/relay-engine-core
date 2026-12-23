@@ -12476,5 +12476,10 @@
   "c92bbabf1eecd3d7": "Förfrågningar om att gå med i T3 Connect",
   "af82430ae1f4707a": "Visa en avisering när en maskin vill ansluta. Om du stänger aviseringen eller avslår förfrågan tystas nya aviseringar i 24 timmar.",
   "01a419e11bbdf6df": "Lägg till maskin",
-  "db97f5806fa2df30": "Rapporterat namn"
+  "db97f5806fa2df30": "Rapporterat namn",
+  "68a1d64d010e4714": "Det går inte att granska leverantören. Försök igen.",
+  "354d4b8bb91b833c": "Det gick inte att bekräfta bytet. Försök igen.",
+  "3a523ffe3be4fc43": "Tråden eller leverantören har ändrats. Granska bytet igen.",
+  "29bb51c0edcdcbf8": "Det gick inte att överföra kontexten",
+  "f087eb9cb2a0fbd9": ["Använda ", ["target"], " med ", ["model"], " i stället för ", ["source"], " för nästa meddelande? En sammanfattning av tråden kan innehålla kod, meddelanden och verktygsresultat. Målkontots användningsgränser och avgifter gäller. Avbryt för att behålla nuvarande leverantör."]
 }

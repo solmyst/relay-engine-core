@@ -12202,5 +12202,10 @@
   "c92bbabf1eecd3d7": "T3 Connect join requests",
   "af82430ae1f4707a": "Show a notification when a machine asks to join. Dismissing or rejecting a request silences new notifications for 24 hours.",
   "01a419e11bbdf6df": "Add machine",
-  "db97f5806fa2df30": "Reported name"
+  "db97f5806fa2df30": "Reported name",
+  "68a1d64d010e4714": "Provider review unavailable. Try again.",
+  "354d4b8bb91b833c": "Could not confirm the switch. Try again.",
+  "3a523ffe3be4fc43": "The thread or provider changed. Review the switch again.",
+  "29bb51c0edcdcbf8": "Context handoff failed",
+  "f087eb9cb2a0fbd9": ["Use ", ["target"], " with ", ["model"], " for your next message instead of ", ["source"], "? A summary of this thread may include code, messages and tool output. The destination account’s usage limits and charges apply. Cancel to keep the current provider."]
 }

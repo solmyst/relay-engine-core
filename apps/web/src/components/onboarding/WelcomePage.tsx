@@ -869,7 +869,11 @@ function AgentsSection({
               >
                 {listsAgents ? gt`Add more agents` : gt`Set up an agent`}
               </span>
-              {showMore ? null : <AgentLogoStack providers={available} acp={acpAllowed} />}
+              {showMore ? null : (
+                <span className="hidden sm:contents">
+                  <AgentLogoStack providers={available} acp={acpAllowed} />
+                </span>
+              )}
               <ChevronDownIcon className="ml-auto size-4 text-muted-foreground group-data-panel-open:rotate-180" />
             </CollapsibleTrigger>
             <CollapsiblePanel>
@@ -1005,7 +1009,7 @@ function FindProjectsSection({
   if (importSourceCount === 0) return null;
   return (
     <WelcomeSection title={gt`Projects`}>
-      <div className="flex min-h-10 flex-wrap items-center gap-x-3 gap-y-2 py-1">
+      <div className="flex min-h-10 flex-wrap items-center gap-x-3 gap-y-2 py-1 max-sm:grid max-sm:grid-cols-[1.25rem_minmax(0,1fr)] max-sm:items-start">
         <RowIcon>
           <FolderSearchIcon className="size-4" />
         </RowIcon>
@@ -1020,11 +1024,17 @@ function FindProjectsSection({
             </T>
           </span>
         </span>
-        <Button size="sm" variant="outline" disabled={disabled} onClick={() => void find()}>
+        <Button
+          className="max-sm:col-start-2 max-sm:min-h-11"
+          size="sm"
+          variant="outline"
+          disabled={disabled}
+          onClick={() => void find()}
+        >
           <T>Find my projects</T>
         </Button>
       </div>
-      <label htmlFor={usageCheckboxId} className="flex items-center gap-3 py-1 ps-8 text-xs">
+      <label htmlFor={usageCheckboxId} className="flex items-center gap-3 py-1 sm:ps-8 text-xs">
         <RowIcon>
           <Checkbox
             id={usageCheckboxId}
